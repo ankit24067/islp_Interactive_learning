@@ -1,0 +1,122 @@
+import FlexibilityMSE from "@/components/sims/statistical-learning/FlexibilityMSE";
+import BiasVarianceEnsemble from "@/components/sims/statistical-learning/BiasVarianceEnsemble";
+import BiasVarianceTradeoff from "@/components/sims/statistical-learning/BiasVarianceTradeoff";
+import KNNClassifier from "@/components/sims/statistical-learning/KNNClassifier";
+import ClientOnly from "@/components/util/ClientOnly";
+
+# Statistical Learning
+
+Before any specific method, *ISLP* lays down the ideas that every later chapter
+depends on: what we're actually estimating, why test error differs from training
+error, and the single most important trade-off in all of machine learning — **bias
+versus variance**. This module makes each of those tangible.
+
+## 2.1 What is statistical learning?
+
+We assume the response $Y$ relates to predictors $X$ through some unknown function
+$f$, blurred by random noise $\epsilon$:
+
+$$
+Y = f(X) + \epsilon
+$$
+
+Statistical learning is the set of methods for **estimating $f$**. Two reasons we
+care: *prediction* (plug in $X$, get a good $\hat{Y}$) and *inference* (understand
+how each predictor affects $Y$). The error splits into two pieces:
+
+$$
+\mathbb{E}\big[(Y - \hat{Y})^2\big] =
+\underbrace{\big[f(X) - \hat{f}(X)\big]^2}_{\text{reducible}} +
+\underbrace{\operatorname{Var}(\epsilon)}_{\text{irreducible}}
+$$
+
+No model — however clever — can beat the **irreducible error** $\operatorname{Var}(\epsilon)$,
+because the noise $\epsilon$ is fundamentally unpredictable. Everything we do attacks
+only the reducible part.
+
+**Parametric** methods assume a shape for $f$ (e.g. a line) and estimate a few
+coefficients; **non-parametric** methods (like KNN below) let the data dictate the
+shape. More flexibility can mean a better fit — but, as we're about to see, also a
+greater risk of chasing noise. That tension is the **accuracy–interpretability
+trade-off**.
+
+## 2.2 Assessing model accuracy
+
+### 2.2.1 Measuring the quality of fit
+
+We measure fit with **mean squared error**, but the MSE that matters is on *unseen
+test data*, not the data we trained on:
+
+$$
+\text{MSE} = \frac{1}{n}\sum_{i=1}^{n}\big(y_i - \hat{f}(x_i)\big)^2
+$$
+
+Slide the flexibility up. The left panel shows the fit; the right panel tracks
+training MSE and test MSE as flexibility grows. Watch them diverge.
+
+<ClientOnly><FlexibilityMSE /></ClientOnly>
+
+The lesson is sharp: **a model that fits the training data better is not
+automatically better.** Training MSE falls monotonically, but test MSE traces a
+**U-shape** — too rigid underfits, too flexible overfits, and the bottom of the U is
+where generalization is best.
+
+### 2.2.2 The bias–variance trade-off
+
+That U-shape isn't a coincidence. Expected test MSE always decomposes into exactly
+three pieces:
+
+$$
+\mathbb{E}\big[(y_0 - \hat{f}(x_0))^2\big] =
+\underbrace{\operatorname{Var}(\hat{f}(x_0))}_{\text{variance}} +
+\underbrace{\big[\operatorname{Bias}(\hat{f}(x_0))\big]^2}_{\text{bias}^2} +
+\operatorname{Var}(\epsilon)
+$$
+
+- **Bias** is error from wrong assumptions — a model too simple to capture $f$.
+- **Variance** is how much $\hat{f}$ would change if we trained on a different sample.
+
+To *see* variance, fit the same flexibility to many different samples at once. Each
+faint line is one model; their spread is variance, and the gap between their average
+and the true curve is bias.
+
+<ClientOnly><BiasVarianceEnsemble /></ClientOnly>
+
+> **Try this:** Set the degree to 1 — every line clusters tightly (low variance) but
+> sits well off the true curve (high bias). Now crank it to 12 — the average still
+> hugs $f$ (low bias), but the individual fits fly apart (high variance).
+
+Sweep across all flexibility levels and the two forces trace out the classic picture:
+bias falling, variance rising, and their sum — total test error — bottoming out at a
+**sweet spot**.
+
+<ClientOnly><BiasVarianceTradeoff /></ClientOnly>
+
+Turn up the noise $\sigma$ and the whole curve lifts (the irreducible floor rises) and
+the sweet spot shifts toward *simpler* models — when data is noisy, flexibility is
+dangerous.
+
+### 2.2.3 The classification setting
+
+For categorical $Y$ we count misclassifications instead of squared error. The gold
+standard is the **Bayes classifier**, which assigns each point to its most probable
+class; its error rate — the **Bayes error** — is the classification analogue of
+irreducible error.
+
+We can't usually know the true probabilities, so **K-nearest-neighbors** estimates
+them locally: look at the $K$ closest points and take a majority vote. $K$ is the
+flexibility dial — and it tells the same bias–variance story.
+
+<ClientOnly><KNNClassifier /></ClientOnly>
+
+Small $K$ gives a jagged, high-variance boundary that overfits; large $K$ gives a
+smooth, higher-bias boundary that underfits. The best $K$ presses right up against
+the dashed Bayes boundary — and no $K$ can push test error below the Bayes floor.
+
+---
+
+*You've now met the central trade-off of the whole field. Every method in the
+remaining chapters is, in some sense, a different strategy for managing it.*
+
+*Next module: **Linear Regression** — the most interpretable point on the
+flexibility spectrum.*

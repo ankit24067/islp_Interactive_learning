@@ -1,0 +1,181 @@
+import LogisticVsLinear from "@/components/sims/classification/LogisticVsLinear";
+import ConfusionThreshold from "@/components/sims/classification/ConfusionThreshold";
+import DecisionBoundary2D from "@/components/sims/classification/DecisionBoundary2D";
+import ClientOnly from "@/components/util/ClientOnly";
+
+# Classification
+
+## What is classification?
+
+In the last chapter the response $Y$ was a **number**. Here it's a **category** — and
+that single change is the whole subject of classification. **Classification** is the
+supervised-learning task of predicting a *qualitative* response: which of several
+classes an observation belongs to. Will this borrower **default** or not? Is this email
+**spam**? Which of three **diseases** does this patient have?
+
+Most classifiers don't just output a label — they first estimate the **probability** of
+each class, then assign the most likely one. That probabilistic view is what lets us
+tune how cautious to be, and it's the thread connecting every method in this chapter.
+
+## The running example: Default
+
+We follow the book's **Default** data: a simulated set of **10,000** credit-card
+customers, where we predict whether each will **default** on their payment from their
+monthly **balance**, annual **income**, and **student** status. Defaulters (about
+**3.3%** of people) tend to carry much higher balances — a relationship the book
+deliberately exaggerates so the methods are easy to see.
+
+## The types you'll meet in this chapter
+
+- **Logistic regression** — models the class probability directly with an S-shaped
+  curve (§4.3).
+- **Generative models** — model each class's distribution and invert with Bayes' rule:
+  **LDA**, **QDA**, and **naive Bayes** (§4.4).
+- **K-nearest neighbors** — the non-parametric classifier from Chapter 2, included here
+  for comparison (§4.5).
+
+## 4.2 Why not linear regression?
+
+Why not just code $Y$ as 0/1 and run linear regression? For a two-class problem it's
+not crazy — the fit even estimates $\Pr(Y=1\mid X)$. But it breaks in two ways: it can't
+handle **more than two classes** sensibly, and it produces **probabilities outside
+$[0,1]$**. Drag toward very low or very high balance and watch the straight line predict
+a negative — or above-100% — chance of default:
+
+<ClientOnly><LogisticVsLinear /></ClientOnly>
+
+## 4.3 Logistic regression
+
+### 4.3.1 The logistic model
+
+Logistic regression fixes the range problem by modeling the probability through the
+**logistic function**, which always lands in $[0,1]$:
+
+$$
+p(X) = \frac{e^{\beta_0 + \beta_1 X}}{1 + e^{\beta_0 + \beta_1 X}}
+$$
+
+Rearranging reveals what's really linear — the **log-odds** (or *logit*):
+
+$$
+\log\!\left(\frac{p(X)}{1 - p(X)}\right) = \beta_0 + \beta_1 X
+$$
+
+So a one-unit increase in $X$ adds $\beta_1$ to the *log-odds*, not to the probability
+itself (that's why the curve is an S, not a line).
+
+### 4.3.2 Estimating the coefficients
+
+Instead of least squares, we use **maximum likelihood**: choose the coefficients that
+make the observed Yes/No outcomes most probable. For `default` on `balance`:
+
+| Term | Coefficient | Std. error | z-statistic | p-value |
+| --- | --- | --- | --- | --- |
+| Intercept | −10.6513 | 0.3612 | −29.5 | < 0.0001 |
+| balance | 0.0055 | 0.0002 | 24.95 | < 0.0001 |
+
+The **z-statistic** plays the role the t-statistic did in Chapter 3; its tiny p-value
+confirms balance is strongly associated with default. The positive $\hat{\beta}_1 =
+0.0055$ means higher balances raise the log-odds (and so the probability) of default.
+
+### 4.3.3 Making predictions
+
+Plug a balance into the formula. At a balance of **\$1,000** the predicted probability of
+default is just **0.6%**; at **\$2,000** it leaps to **58.6%** — the steep middle of the
+S-curve. (Use the slider above to read these off.)
+
+### 4.3.4 Multiple logistic regression — and a confounding surprise
+
+With several predictors the log-odds becomes $\beta_0 + \beta_1 X_1 + \dots + \beta_p
+X_p$. Fitting `default` on `balance`, `income`, and `student`:
+
+| Term | Coefficient | Std. error | z-statistic | p-value |
+| --- | --- | --- | --- | --- |
+| Intercept | −10.869 | 0.492 | −22.08 | < 0.0001 |
+| balance | 0.00574 | 0.0002 | 24.74 | < 0.0001 |
+| income | 0.003 | 0.0082 | 0.37 | 0.7115 |
+| student[Yes] | −0.6468 | 0.2362 | −2.74 | 0.0062 |
+
+Look at `student`. On its own, students are **more** likely to default. But here, holding
+balance fixed, the coefficient is **negative** — students are *less* likely to default.
+Both are true: students tend to carry **higher balances** (which raises default risk), so
+they look risky overall, yet *at the same balance* a student is the safer bet. This is
+**confounding** — the same trap as `newspaper` in Chapter 3, and a reason to be careful
+reading one-variable summaries.
+
+### 4.3.5 Multinomial logistic regression
+
+When there are more than two classes, **multinomial logistic regression** extends the
+same idea: pick a baseline class and model the log-odds of every other class against it.
+
+## 4.4 Generative models for classification
+
+Logistic regression models $\Pr(Y\mid X)$ directly. **Generative** models go the other
+way: they model how the predictors are distributed *within each class*, $f_k(x)$, plus
+each class's overall frequency $\pi_k$, then flip it with **Bayes' theorem**:
+
+$$
+\Pr(Y = k \mid X = x) = \frac{\pi_k\, f_k(x)}{\sum_{l=1}^{K} \pi_l\, f_l(x)}
+$$
+
+Assigning $x$ to the class with the largest posterior is the **Bayes classifier** — the
+gold standard from Chapter 2. The three methods below differ only in how they model
+$f_k(x)$.
+
+- **Linear discriminant analysis (LDA)** assumes each class is Gaussian with its own
+  mean but a **shared covariance**. The algebra cancels the quadratic terms, leaving a
+  **linear** decision boundary.
+- **Quadratic discriminant analysis (QDA)** lets each class have its **own covariance**,
+  so the quadratic terms survive and the boundary **curves**.
+- **Naive Bayes** assumes the predictors are **independent within each class**. That
+  assumption is usually wrong, yet it works remarkably well — especially with many
+  predictors or little data.
+
+Switch methods and watch the boundary change shape on the same data. Notice how LDA and
+logistic regression draw nearly the same line, while QDA bends around the elongated
+class and KNN ignores shape entirely:
+
+<ClientOnly><DecisionBoundary2D /></ClientOnly>
+
+### Assessing a classifier — the confusion matrix and thresholds
+
+Overall error rate hides *which* mistakes a model makes. A **confusion matrix** breaks
+it down. LDA on the Default data scores a 2.75% training error — sounds great:
+
+| | Predicted No | Predicted Yes | Total |
+| --- | --- | --- | --- |
+| **True No** | 9,644 | 23 | 9,667 |
+| **True Yes** | 252 | 81 | 333 |
+| **Total** | 9,896 | 104 | 10,000 |
+
+But of the 333 real defaulters, **252 (75.7%) were missed**. The model is great at the
+easy majority and useless at the one thing the bank cares about. The cure is to lower the
+**threshold** below 0.5: catch more defaulters (higher **sensitivity**) at the cost of
+more false alarms (lower **specificity**). Slide it and watch the trade:
+
+<ClientOnly><ConfusionThreshold /></ClientOnly>
+
+## 4.5 A comparison of classification methods
+
+There's no universal winner — it depends on the true boundary:
+
+- **LDA & logistic regression** both yield linear boundaries; LDA wins when the classes
+  really are Gaussian with equal covariance, logistic is more robust when they aren't.
+- **QDA** is the middle ground: more flexible than linear methods (handles unequal
+  covariances) but needs more data than LDA to estimate all those parameters.
+- **Naive Bayes** shines in high dimensions where estimating full covariances is hopeless.
+- **KNN** dominates when the boundary is highly non-linear and there's plenty of data —
+  but it offers no interpretable coefficients and suffers the curse of dimensionality.
+
+## 4.6 Generalized linear models
+
+Logistic and linear regression are two members of a larger family. When the response is a
+**count** (say, daily bike rentals), neither fits well — counts are non-negative integers.
+**Poisson regression** models $\log(\text{rate}) = \beta_0 + \beta_1 X_1 + \dots$, keeping
+predictions positive. Linear, logistic, and Poisson regression are all **generalized
+linear models**: a linear predictor passed through a link function suited to the response.
+
+---
+
+*Next module: **Resampling Methods** — cross-validation and the bootstrap, the tools that
+let us estimate test error and uncertainty without a fresh dataset.*

@@ -1,0 +1,204 @@
+@import "tailwindcss";
+
+/* next-themes toggles a `.dark` class on <html>; wire that to Tailwind v4. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------- *
+ * Design tokens — two themes: light/academic (default vars) + dark.
+ * Semantic surface tokens + dedicated viz palette so every chart
+ * reads its colours from the theme and stays consistent.
+ * ---------------------------------------------------------------- */
+:root {
+  --background: #f6f4ee;   /* warm academic paper */
+  --foreground: #1b1b27;
+  --card: #fffdf8;
+  --card-2: #f0ede4;
+  --border: #e2ded2;
+  --muted: #6a6878;
+  --primary: #2f5bd0;
+  --primary-fg: #ffffff;
+
+  /* visualization palette */
+  --viz-point: #2f6df0;
+  --viz-line: #e4572e;
+  --viz-residual: #f0a202;
+  --viz-grid: #d8d4c8;
+  --viz-good: #2a9d6f;
+}
+
+.dark {
+  --background: #0a0a12;
+  --foreground: #e9e9f2;
+  --card: #14141f;
+  --card-2: #1b1b29;
+  --border: #28283a;
+  --muted: #9a99ad;
+  --primary: #6c8cff;
+  --primary-fg: #0a0a12;
+
+  --viz-point: #6ea8ff;
+  --viz-line: #ff6b4a;
+  --viz-residual: #ffc14d;
+  --viz-grid: #2a2a3d;
+  --viz-good: #4ade9f;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-2: var(--card-2);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-viz-point: var(--viz-point);
+  --color-viz-line: var(--viz-line);
+  --color-viz-residual: var(--viz-residual);
+  --color-viz-grid: var(--viz-grid);
+  --color-viz-good: var(--viz-good);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-serif);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------------------------------------------------------- *
+ * Lesson prose typography (used by ChapterShell around MDX content)
+ * ---------------------------------------------------------------- */
+.lesson {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+.lesson h1 {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 2.25rem;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.75rem;
+}
+.lesson h2 {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 2.5rem 0 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.lesson h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: 1.75rem 0 0.5rem;
+}
+.lesson p {
+  margin: 0 0 1.1rem;
+}
+.lesson a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lesson ul,
+.lesson ol {
+  margin: 0 0 1.1rem 1.25rem;
+}
+.lesson li {
+  margin: 0.3rem 0;
+}
+.lesson ul {
+  list-style: disc;
+}
+.lesson ol {
+  list-style: decimal;
+}
+.lesson code {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.9em;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+}
+.lesson blockquote {
+  border-left: 3px solid var(--primary);
+  padding-left: 1rem;
+  margin: 1.25rem 0;
+  color: var(--muted);
+}
+.lesson table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: 0.9rem;
+  display: block;
+  overflow-x: auto;
+}
+.lesson thead {
+  border-bottom: 2px solid var(--border);
+}
+.lesson th,
+.lesson td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.lesson th {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.lesson td {
+  font-variant-numeric: tabular-nums;
+}
+.lesson caption {
+  caption-side: bottom;
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding-top: 0.4rem;
+  text-align: left;
+}
+
+/* native range inputs themed to the palette */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--primary);
+  cursor: pointer;
+  border: 2px solid var(--card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--primary);
+  cursor: pointer;
+  border: 2px solid var(--card);
+}
